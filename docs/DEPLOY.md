@@ -60,6 +60,29 @@ mais o horário aprovado; converte as alterações pendentes que existirem e amp
    (O script usa o cliente gerado; antes, rode uma vez `npx prisma generate --schema prisma/postgres/schema.prisma`.)
 5. Monitoramento: `GET /api/health`.
 
+### 2b. Netlify (alternativa à Vercel)
+O mesmo código também publica na Netlify, que reconhece o Next.js sozinha. O arquivo `netlify.toml` já define o comando de build (`npm run build:producao`, que só gera o cliente do banco e
+compila, sem se conectar a ele) e a versão do Node. O banco continua sendo o do Supabase, e as mudanças nele continuam sendo feitas pelo SQL Editor.
+1. **Add new site → Import an existing project**, conecte o GitHub e escolha o repositório. Não mude o comando de build nem a pasta de publicação.
+2. Antes do primeiro deploy, em **Site configuration → Environment variables**, cadastre as mesmas variáveis da Vercel, deixando todos os escopos marcados (Builds, Functions e Runtime), porque o
+   sistema lê o banco e a chave de sessão **quando está no ar**, e não só no build:
+
+   | Variável | Valor |
+   |---|---|
+   | `DATABASE_URL` | Transaction pooler do Supabase (porta 6543, usuário `postgres.SEUREF`), com `?pgbouncer=true&connection_limit=1` |
+   | `DIRECT_URL` | Session pooler do Supabase (porta 5432); não é usada no build, mas o projeto espera que exista |
+   | `NEXTAUTH_URL` | `https://nome-do-site.netlify.app` (o nome do site aparece na criação) |
+   | `NEXTAUTH_SECRET` | 48+ caracteres aleatórios |
+
+3. Faça o deploy e abra `/api/health`: deve responder `{"status":"ok"}`.
+4. O sistema reconhece a Netlify sozinho: recusa iniciar com banco que não seja PostgreSQL e usa o IP que a Netlify informa para o limite de tentativas de login.
+
+Pontos de atenção na Netlify:
+- **Região das funções:** por padrão as funções ficam nos EUA, e o banco do Supabase está em São Paulo, então cada consulta atravessa o continente (cerca de 100 a 150 ms). Se o painel da Netlify
+  permitir escolher a região das funções no seu plano, escolha a mais próxima do Supabase.
+- **Primeiro deploy:** o Prisma precisa levar o motor de consultas para o pacote das funções. É o padrão e costuma funcionar; se o log mostrar erro de motor do Prisma ou de "binary", me avise.
+- **Planos e termos:** confira se o plano escolhido da Netlify permite o uso da empresa; é uma decisão da Comurg.
+
 ### Alterar o modelo de dados depois do primeiro deploy
 Edite `prisma/schema.prisma`, crie a migração local (`npx prisma migrate dev`) **e** a de produção:
 `npm run db:pg:sync` e depois `npx prisma migrate dev --schema prisma/postgres/schema.prisma --name descricao` (com `DATABASE_URL`/`DIRECT_URL`

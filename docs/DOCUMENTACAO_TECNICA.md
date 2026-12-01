@@ -31,7 +31,7 @@ as regras de negócio, a segurança e como evoluir o código. Para uso do sistem
 | **Objetivo** | Usuários pedem veículos (data, início e fim); o administrador aprova ou rejeita; o calendário mostra a ocupação. |
 | **Perfis** | `USER` (solicitante) e `ADMIN` (administrador). |
 | **Entidades** | Usuários, veículos, agendamentos, notificações. |
-| **Hospedagem prevista** | Vercel (aplicação) + Supabase (PostgreSQL). Em desenvolvimento: tudo local com SQLite. |
+| **Hospedagem prevista** | Vercel ou Netlify (aplicação) + Supabase (PostgreSQL). Em desenvolvimento: tudo local com SQLite. |
 | **Idioma** | Interface e código de negócio em português; infraestrutura em inglês. |
 | **Fuso horário** | Brasília (UTC−3, fixo). O banco guarda UTC. |
 
@@ -178,7 +178,7 @@ Controle do limite de tentativas de login (`chave` = e-mail ou matrícula em min
 - **Login** (`src/lib/auth.ts`): campo único "e-mail ou matrícula" (contém `@` → e-mail; senão → matrícula) e senha. Provedor de credenciais do Auth.js, sessão **JWT de 8 horas**.
 - **Limite de tentativas** (tabela `LoginTentativa`): 5 erros em 15 minutos bloqueiam aquela conta **para aquela origem (IP)**, e 100 erros em
   15 minutos, em quaisquer contas, bloqueiam a origem. Assim ninguém de fora trava a conta de outra pessoa, nem testa uma senha em muitas matrículas.
-  O IP só é lido do cabeçalho `x-forwarded-for` na Vercel ou com `TRUST_PROXY=1` (atrás de um proxy próprio); fora disso o cabeçalho poderia ser forjado.
+  O IP só é lido do cabeçalho `x-forwarded-for` na Vercel, do `x-nf-client-connection-ip` na Netlify, ou com `TRUST_PROXY=1` (atrás de um proxy próprio); fora disso o cabeçalho poderia ser forjado.
 - **Senha:** mínimo de 8 caracteres, com letra, número e caractere especial (`senha.ts`).
 - **Primeiro acesso:** ao cadastrar (ou em "Gerar nova senha provisória"), o sistema cria uma **senha provisória aleatória** por usuário e `trocarSenha = true`.
   O texto vai para a tela do administrador num cookie `httpOnly` de 2 minutos (nunca na URL nem em texto no banco). O usuário só consegue abrir
@@ -329,7 +329,7 @@ O service worker **só guarda arquivos estáticos**; páginas e dados nunca fica
 | `MIN_ANTECEDENCIA_MIN` | Opcional; padrão 30. |
 | `BACKUP_DIR`, `BACKUP_KEEP_DAYS` | Opcionais; backup do SQLite em servidor próprio. |
 
-Em produção `env.ts` **recusa iniciar** com segredo ausente/curto, sem `NEXTAUTH_URL` ou `DATABASE_URL` e, na Vercel, sem banco PostgreSQL.
+Em produção `env.ts` **recusa iniciar** com segredo ausente/curto, sem `NEXTAUTH_URL` ou `DATABASE_URL` e, na Vercel ou na Netlify, sem banco PostgreSQL.
 
 ### Comandos (`npm run ...`)
 | Comando | Função |
@@ -341,7 +341,7 @@ Em produção `env.ts` **recusa iniciar** com segredo ausente/curto, sem `NEXTAU
 | `db:pg:sync` | Gerar `prisma/postgres/schema.prisma` a partir do schema principal. |
 | `db:pg:sql` | Gerar o SQL para colar no Supabase (e as atualizações em `prisma/postgres/atualizacoes/`). |
 | `db:pg:deploy` | Aplicar as migrações no PostgreSQL. |
-| `vercel-build` | Build da Vercel: gera cliente PostgreSQL e compila (não mexe no banco; as migrações são aplicadas no SQL Editor do Supabase). |
+| `build:producao` (`vercel-build`) | Build de produção (Vercel e Netlify, esta via `netlify.toml`): gera cliente PostgreSQL e compila (não mexe no banco; as migrações são aplicadas no SQL Editor do Supabase). |
 | `admin:create` | Criar o primeiro administrador. |
 | `backup` | Backup do SQLite (servidor próprio). |
 

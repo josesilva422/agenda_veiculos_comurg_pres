@@ -23,11 +23,14 @@ export const chaves = (login: string, origem: string) => ({
 
 /**
  * Origem (IP) de quem tenta entrar. Só confia no cabeçalho do proxy quando há um proxy que o define
- * (Vercel, ou TRUST_PROXY=1 atrás de um proxy reverso próprio); sem isso o cabeçalho poderia ser forjado
+ * (Vercel, Netlify, ou TRUST_PROXY=1 atrás de um proxy reverso próprio); sem isso o cabeçalho poderia ser forjado
  * para escapar do limite, então todas as tentativas contam como a mesma origem.
  */
 export function origemDaRequisicao(headers: Record<string, unknown> | undefined, env: NodeJS.ProcessEnv = process.env): string {
-  if (!env.VERCEL && env.TRUST_PROXY !== "1") return "local";
+  if (!env.VERCEL && !env.NETLIFY && env.TRUST_PROXY !== "1") return "local";
+  // a Netlify entrega o IP do visitante num cabeçalho próprio, que o visitante não consegue forjar
+  const nf = String(headers?.["x-nf-client-connection-ip"] ?? "").trim();
+  if (env.NETLIFY && nf) return nf;
   const xff = headers?.["x-forwarded-for"];
   const ip = (typeof xff === "string" ? xff.split(",")[0] : "").trim() || String(headers?.["x-real-ip"] ?? "").trim();
   return ip || "desconhecida";

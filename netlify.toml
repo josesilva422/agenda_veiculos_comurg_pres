@@ -1,0 +1,9 @@
+# Publicação na Netlify (alternativa à Vercel). O Next.js é reconhecido sozinho; aqui ficam só as configurações do build.
+# As variáveis (DATABASE_URL, DIRECT_URL, NEXTAUTH_URL, NEXTAUTH_SECRET) são cadastradas no painel, nunca neste arquivo.
+[build]
+  # gera o cliente do Prisma para PostgreSQL e compila; não se conecta ao banco
+  command = "npm run build:producao"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NEXT_TELEMETRY_DISABLED = "1"

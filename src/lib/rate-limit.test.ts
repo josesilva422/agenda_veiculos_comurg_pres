@@ -34,4 +34,9 @@ describe("origemDaRequisicao", () => {
     expect(origemDaRequisicao(h, { VERCEL: "1" } as unknown as NodeJS.ProcessEnv)).toBe("200.1.2.3");
     expect(origemDaRequisicao({ "x-real-ip": "9.9.9.9" }, { TRUST_PROXY: "1" } as unknown as NodeJS.ProcessEnv)).toBe("9.9.9.9");
   });
+  it("na Netlify, prefere o cabeçalho de IP da própria Netlify", () => {
+    const env = { NETLIFY: "true" } as unknown as NodeJS.ProcessEnv;
+    expect(origemDaRequisicao({ ...h, "x-nf-client-connection-ip": "8.8.4.4" }, env)).toBe("8.8.4.4");
+    expect(origemDaRequisicao(h, env)).toBe("200.1.2.3");
+  });
 });

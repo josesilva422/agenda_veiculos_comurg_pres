@@ -10,8 +10,8 @@ export function verificarAmbiente(env: NodeJS.ProcessEnv = process.env) {
   }
   if (!env.NEXTAUTH_URL) erros.push("NEXTAUTH_URL não definida");
   if (!env.DATABASE_URL) erros.push("DATABASE_URL não definida");
-  // na Vercel o disco não é permanente: o banco precisa ser um serviço externo (PostgreSQL)
-  if (env.VERCEL && !/^postgres(ql)?:\/\//.test(env.DATABASE_URL ?? "")) {
+  // na Vercel e na Netlify o disco não é permanente: o banco precisa ser um serviço externo (PostgreSQL)
+  if ((env.VERCEL || env.NETLIFY) && !/^postgres(ql)?:\/\//.test(env.DATABASE_URL ?? "")) {
     erros.push("DATABASE_URL deve ser uma conexão PostgreSQL (Supabase)");
   }
   if (erros.length) throw new Error(`Configuração inválida para produção: ${erros.join("; ")}.`);

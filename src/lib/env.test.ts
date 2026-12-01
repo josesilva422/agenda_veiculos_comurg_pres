@@ -20,6 +20,11 @@ describe("verificarAmbiente", () => {
       verificarAmbiente(prod({ NEXTAUTH_SECRET: forte, NEXTAUTH_URL: "https://a.com", DATABASE_URL: "file:/d.db" })),
     ).not.toThrow();
   });
+  it("na Netlify também exige banco PostgreSQL", () => {
+    const base = { NEXTAUTH_SECRET: forte, NEXTAUTH_URL: "https://a.com", NETLIFY: "true" };
+    expect(() => verificarAmbiente(prod({ ...base, DATABASE_URL: "file:/d.db" }))).toThrow(/PostgreSQL/);
+    expect(() => verificarAmbiente(prod({ ...base, DATABASE_URL: "postgresql://u:p@h:6543/db" }))).not.toThrow();
+  });
   it("na Vercel exige banco PostgreSQL", () => {
     const base = { NEXTAUTH_SECRET: forte, NEXTAUTH_URL: "https://a.com", VERCEL: "1" };
     expect(() => verificarAmbiente(prod({ ...base, DATABASE_URL: "file:/d.db" }))).toThrow(/PostgreSQL/);
